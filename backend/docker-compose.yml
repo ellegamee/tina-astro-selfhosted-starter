@@ -1,0 +1,74 @@
+# Tina self-hosted backend stack (any Docker host).
+#
+# Self-bootstrapping: on start the backend clones the content repo from
+# GitHub, indexes it into Mongo, builds the admin SPA, and serves
+# backend/server.ts. To deploy new content, edit in the admin (it commits to
+# Git and your host rebuilds the static site) or push and restart the
+# tina-backend container.
+#
+# - tina-backend: GraphQL + Auth.js credential login, commits content to GitHub.
+# - mongo:        transient index + session store; git is the source of truth.
+#
+# Secrets come from backend/.env (gitignored; see backend/.env.example).
+# Expose only the backend port to your reverse proxy (HTTPS), never mongo.
+#
+# First boot takes a few minutes (dependency install + indexing).
+
+services:
+  tina-backend:
+    image: node:24-alpine
+    container_name: tina-backend
+    restart: unless-stopped
+    working_dir: /app
+    env_file: .env
+    environment:
+      # Build the datalayer URI from MongoDB's root credentials (authSource).
+      MONGODB_URI: mongodb://${DB_USERNAME}:${DB_PASSWORD}@mongo:27017/${DB_DATABASE_NAME:-tinacms}?authSource=admin
+      TINA_PUBLIC_IS_LOCAL: "false"
+    depends_on:
+      mongo:
+        condition: service_started
+    ports:
+      # Only the backend is exposed, and only on localhost — publish on 127.0.0.1
+      # and put a TLS-terminating reverse proxy in front. Never expose mongo.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - app-code:/app
+    entrypoint:
+      - sh
+      - -c
+      - |
+        apk add --no-cache git openssh-client
+        if [ ! -d .git ]; then
+          git clone -b ${GITHUB_BRANCH:-main} https://${GITHUB_PERSONAL_ACCESS_TOKEN}@github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git .
+        else
+          git fetch origin ${GITHUB_BRANCH:-main} || true
+          # Only reset when upstream actually moved — keeps node_modules
+          # and any untracked files intact when the branch is unchanged.
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/${GITHUB_BRANCH:-main})" ]; then
+            git reset --hard origin/${GITHUB_BRANCH:-main}
+          fi
+        fi
+        echo "Container code at $(git rev-parse --short HEAD)"
+        if [ ! -x node_modules/.bin/tsx ]; then
+          echo 'Installing dependencies (this takes a few minutes on first boot)...'
+          npm ci --dangerously-allow-all-scripts
+        fi
+        echo 'Indexing content into the Mongo datalayer and building the admin SPA...'
+        node_modules/.bin/tinacms build --local --skip-cloud-checks || exit 1
+        exec node_modules/.bin/tsx backend/server.ts
+
+  mongo:
+    image: mongo:7
+    container_name: tina-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    # No published ports: private network only.
+
+volumes:
+  app-code:
+  mongo-data:

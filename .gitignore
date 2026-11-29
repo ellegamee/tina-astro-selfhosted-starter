@@ -68,3 +68,6 @@ deno.lock
 .netlify
 .wrangler
 dist
+
+# Backend deployment env (cloned stack lives in a docker volume)
+backend/.env

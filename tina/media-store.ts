@@ -1,0 +1,159 @@
+// Custom client-side media store for self-hosted Tina. Implements Tina's
+// MediaStore contract on top of the backend's /api/tina/media endpoint
+// (backend/media.ts), which commits files to git — keeping repo-based media
+// while self-hosting (stock repo media needs TinaCloud).
+import { MAX_MEDIA_BYTES, bytesToBase64 } from "./media-helpers";
+
+// Minimal structural types for Tina's MediaStore contract. The canonical
+// interfaces live in Tina's internal @tinacms/toolkit, which is not exposed as
+// a package import from this repo; matching the exported parent types keeps
+// this file dependency-light.
+interface Media {
+  type: "file" | "dir";
+  id: string;
+  filename: string;
+  directory: string;
+  src?: string;
+}
+interface MediaList {
+  items: Media[];
+  nextOffset?: string | number;
+}
+interface MediaListOptions {
+  directory?: string;
+  limit?: number;
+}
+interface MediaUploadOptions {
+  directory: string;
+  file: File;
+}
+interface MediaStore {
+  accept: string;
+  maxSize?: number;
+  persist(files: MediaUploadOptions[]): Promise<Media[]>;
+  delete(media: Media): Promise<void>;
+  list(options?: MediaListOptions): Promise<MediaList>;
+  parse?(media: Media): string;
+}
+
+// Base URL for media requests. The admin is served by the same backend that
+// exposes the content API, so same-origin is always correct; the env override
+// covers exotic setups (proxy with a separate content host).
+function contentApiUrl(): string {
+  // The config is also evaluated in Node (Tina CLI, backend datalayer boot),
+  // where there is no window and the env var is always set.
+  return (
+    process.env.TINA_PUBLIC_CONTENT_API_URL ??
+    `${typeof window === "undefined" ? "" : window.location.origin}/api/tina/graphql`
+  );
+}
+const CONTENT_API_URL = contentApiUrl();
+// Strip the GraphQL path segment (/graphql locally, /gql on Express backend)
+// to get the API root that media requests hang off.
+const MEDIA_API = CONTENT_API_URL.replace(/\/(gql|graphql)\/?$/, "");
+
+export class SelfHostedMediaStore implements MediaStore {
+  // Image-only media; mirrors the backend MIME allowlist.
+  accept = "image/*";
+  maxSize = MAX_MEDIA_BYTES;
+
+  constructor(private client: any) {}
+
+  async list(options: MediaListOptions = {}): Promise<MediaList> {
+    const params = new URLSearchParams();
+    if (options.directory && options.directory !== "/") {
+      params.set("directory", options.directory);
+    }
+    const response = await this.fetch(
+      `/media?${params}`,
+    );
+    if (response.status === 401) {
+      throw new Error("Unauthorized — please sign in again");
+    }
+    if (!response.ok) {
+      throw new Error(`Media list failed with ${response.status}`);
+    }
+    const body = await response.json();
+    return {
+      items: body.items,
+      // Single flat page; the media root stays small for a personal site.
+      nextOffset: undefined,
+    };
+  }
+
+  async persist(files: MediaUploadOptions[]): Promise<Media[]> {
+    // One request per file; the backend also commits one file per request.
+    const results: Media[] = [];
+    const errors: unknown[] = [];
+    for (const { directory, file } of files) {
+      try {
+        results.push(await this.uploadOne(directory, file));
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) {
+      throw new Error(
+        `Upload failed: ${results.length}/${files.length} committed; ` +
+          String(errors[0]),
+      );
+    }
+    return results;
+  }
+
+  async delete(media: Media): Promise<void> {
+    const response = await this.fetch("/media", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        directory: media.directory,
+        filename: media.filename,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Media delete failed with ${response.status}`);
+    }
+  }
+
+  parse(media: Media): string {
+    // Store the site-relative path in content fields so pages stay portable.
+    return `/uploads/${media.filename}`;
+  }
+
+  private async uploadOne(
+    directory: string,
+    file: File,
+  ): Promise<Media> {
+    if (file.size > MAX_MEDIA_BYTES) {
+      throw new Error(`${file.name} exceeds the 10 MB upload limit`);
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const dataUrl = `data:${file.type};base64,${bytesToBase64(bytes)}`;
+    const response = await this.fetch("/media", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ directory, filename: file.name, dataUrl }),
+    });
+    if (response.status === 401) {
+      throw new Error("Unauthorized — please sign in again");
+    }
+    if (response.status === 415) {
+      throw new Error(`${file.name}: type ${file.type} is not allowed`);
+    }
+    if (response.status === 413) {
+      throw new Error(`${file.name} exceeds the 10 MB upload limit`);
+    }
+    if (!response.ok) {
+      throw new Error(`Upload of ${file.name} failed with ${response.status}`);
+    }
+    return response.json();
+  }
+
+  // Media requests ride on the same Auth.js token as GraphQL requests.
+  private fetch(path: string, init?: RequestInit): Promise<Response> {
+    return this.client.authProvider.fetchWithToken(
+      `${MEDIA_API}${path}`,
+      init,
+    );
+  }
+}

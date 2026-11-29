@@ -1,5 +1,5 @@
 {
-  "name": "astro-starter",
+  "name": "astro-tina-starter",
   "type": "module",
   "version": "0.0.1",
   "engines": {
@@ -11,6 +11,7 @@
     "build:local": "tinacms build --local --skip-cloud-checks -c \"astro build\"",
     "build:search": "tinacms search-index",
     "preview": "astro preview",
+    "test": "vitest run",
     "astro": "astro"
   },
   "dependencies": {
@@ -26,8 +27,15 @@
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.0",
     "@tinacms/astro": "^0.8.0",
+    "@tinacms/datalayer": "^2.0.30",
+    "@tinacms/search": "^1.2.26",
     "astro": "^6.4.4",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.2.1",
+    "mongodb-level": "^0.0.4",
     "astro-icon": "^1.1.5",
+    "tinacms-authjs": "latest",
+    "tinacms-gitprovider-github": "^4.1.17",
     "clsx": "^2.1.1",
     "sharp": "^0.34.5",
     "tailwind-merge": "^3.6.0",
@@ -41,7 +49,11 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "tinacms": "^3.15.0",
+    "tsx": "^4.23.13",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
     "vite": "^7.3.2"
   }
 }
