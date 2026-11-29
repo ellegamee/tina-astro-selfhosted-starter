@@ -73,6 +73,11 @@ export default defineConfig({
 		remotePatterns: [{ protocol: 'https', hostname: 'assets.tina.io' }],
 	},
 	vite: {
+		// Allow browsing the dev server via DDEV's project hostname (needed for
+		// visual editing inside the admin at <project>.ddev.site origins).
+		server: {
+			allowedHosts: ['.ddev.site'],
+		},
 		plugins: [tailwindcss(), tinaAdminDevRedirect()],
 		// Bundle @tinacms/astro into the SSR build instead of resolving it
 		// per-module on every cold request — otherwise each

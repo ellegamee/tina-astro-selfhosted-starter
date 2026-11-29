@@ -1,0 +1,70 @@
+# Extra router so the dev server is also reachable at its bare localhost
+# origin: http://localhost:4321 (plus the browser origin http://localhost:4001
+# the generated admin assets expect — see .ddev/docker-compose.astro.yaml).
+# DDEV's auto-generated config (astro-tina-starter.yaml) only matches the
+# <project>.ddev.site hostname.
+# NOTE on the /admin redirect: Tina's dev server (port 4001) sends
+# Access-Control-Allow-Origin only for localhost origins, so the admin SPA
+# cannot be operated from the *.ddev.site origin. The main hostnames'
+# /admin/* is therefore redirected to the localhost admin.
+#ddev-nonsilent-no-warn
+
+http:
+  routers:
+    astro-local-4321:
+      entrypoints:
+        - http-4321
+      rule: Host(`localhost`) || Host(`127.0.0.1`)
+      service: astro-local-4321
+      ruleSyntax: v3
+      tls: false
+    astro-local-4322:
+      entrypoints:
+        - http-4322
+      rule: Host(`localhost`) || Host(`127.0.0.1`)
+      service: astro-local-4321
+      ruleSyntax: v3
+      tls: true
+    astro-ddevsite-443:
+      # The default router (generated astro-tina-starter.yaml) sends the main
+      # hostname to nginx (empty docroot -> 403 Forbidden). There is no PHP
+      # site here: send all http and https traffic to Astro instead.
+      entrypoints:
+        - http-443
+      rule: HostRegexp(`^(www\.)?astro-tina-starter\.ddev\.site$`) && !PathPrefix(`/admin`)
+      service: astro-local-4321
+      ruleSyntax: v3
+      tls: true
+    astro-ddevsite-80:
+      entrypoints:
+        - http-80
+      rule: HostRegexp(`^(www\.)?astro-tina-starter\.ddev\.site$`) && !PathPrefix(`/admin`)
+      service: astro-local-4321
+      ruleSyntax: v3
+      tls: false
+    astro-ddevsite-admin-redirect:
+      # Tina's local auth/logo flows and the generated admin build only work
+      # from localhost origins (see NOTE above) — bounce to the localhost admin.
+      entrypoints:
+        - http-443
+        - http-80
+      rule: PathPrefix(`/admin`)
+      priority: 5000
+      middlewares:
+        - astro-admin-redirect
+      service: astro-local-4321
+      ruleSyntax: v3
+      tls: true
+
+  middlewares:
+    astro-admin-redirect:
+      redirectRegex:
+        regex: ^https?://astro-tina-starter\.ddev\.site(?::\d+)?(/admin.*)?$
+        replacement: http://localhost:4321${1}
+        permanent: false
+
+  services:
+    astro-local-4321:
+      loadbalancer:
+        servers:
+          - url: http://ddev-astro-tina-starter-web:4321
