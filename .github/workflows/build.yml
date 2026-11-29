@@ -1,0 +1,28 @@
+# Build the site with Tina's local indexing (no cloud credentials needed)
+# and run the unit tests. Backend changes are syntax-checked via the same
+# tsc run; live backend behavior is validated manually in staging.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test
+      - run: npm run build:local
+      - run: ./node_modules/.bin/astro check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
