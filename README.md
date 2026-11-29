@@ -1,62 +1,134 @@
-This is a [TinaCMS](https://tina.io/) starter project.
+# Astro + TinaCMS Fullstack Starter
 
-Edit your site visually in the browser, ship it as fast static HTML.
+> Edit your site visually in the browser, ship it as fast static HTML —
+> and own the whole stack: a **self-hosted Tina backend in Docker** replaces
+> TinaCloud, so authentication, visual editing, media and search all run on
+> your own server. Frontend deploys free on Cloudflare (or Vercel/Netlify).
 
-## Getting started
-
-Create the project:
-
-```sh
-pnpm dlx create-tina-app@latest --template tina-astro-starter
+```
+ddev start          # local dev with visual editing
+astro build         # static site + HTTP-architected backend in Docker
 ```
 
-Install dependencies:
+## Why this exists
 
-> [!NOTE]
-> **[Which package manager is best for Node.js?](https://www.ssw.com.au/rules/best-package-manager-for-node)** The right one makes a real difference to your workflow. We recommend pnpm for its speed and efficient dependency handling — this SSW rule explains why.
+Official Tina starters assume [TinaCloud](https://app.tina.io) for the admin.
+This starter swaps TinaCloud for a small self-hosted backend container, so
+production editing works without a hosted CMS account — useful for personal
+sites, blogs and company sites you'd rather not bind to a cloud platform.
+
+## Features
+
+- **Visual editing via `@tinacms/astro`** — a vanilla-JS bridge, no React in the page tree
+- **Block builder**: Hero, CTA, Features, Stats, Testimonial, Callout, Content, Split, Video
+- **Self-hosted backend** (`backend/`): Express wrapping Tina's official Node
+  handler, Auth.js username/password login, **repo-backed media** (uploads
+  commit straight into Git via the GitHub API) and a rebuilt-on-boot search index
+- **Git-commits-first**: MongoDB is only a transient index; your Git repo stays the source of truth
+- **Host-neutral frontend**: Vercel, Cloudflare and Netlify are auto-detected; anything else falls back to a portable Node server
+- **DDEV local dev** with an always-on supervisor daemon, or plain `npm run dev`
+
+## Quickstart (local development, DDEV)
 
 ```sh
-pnpm install
+# Clone the repo
+git clone <your-fork-url> && cd astro-tina-starter
+
+# Start DDEV (Tina datalayer :9000/:4001 + Astro :4321 come up automatically)
+ddev start
+
+# Open the site and the admin
+# Site : http://localhost:4321
+# Admin: http://localhost:4321/admin/   ← log in with local auth, no credentials needed
 ```
 
-Start the dev server, then edit visually at `localhost:4321/admin/`:
+Without DDEV, plain Node (≥ 22.22) works too:
 
 ```sh
-pnpm dev
+npm install
+npm run dev        # tinacms dev + astro dev; admin at http://localhost:4321/admin/
 ```
 
-![homepage](./public/home-page.png)
+## Editing your content
 
-**Figure: Homepage UI**
+1. Open `/admin/` in your browser.
+2. Pick a page or blog post and edit it visually — click-to-focus fields, live preview.
+3. Save. In local dev the change is written to `src/content/…` on disk; with the
+   self-hosted backend it commits to your GitHub repo, triggering a site rebuild
+   on your hosting platform.
 
-## Features 
+Media you upload in the admin saves into `public/uploads/` **in the repo** and
+is served from `/uploads/…` after the rebuild — no third-party CDN required.
 
-- Visual editing via [`@tinacms/astro`](https://www.npmjs.com/package/@tinacms/astro) — a vanilla-JS bridge, with no React in the page tree
-- Tailwind CSS v4 block builder: Hero, CTA, Features, Stats, Testimonial, Callout, Content, Split, and Video
-- Light/dark theme toggle with a Tina-ember space theme
-- Markdown and MDX with `<TinaMarkdown>` rich-text rendering
-- Collections for Pages, Blog, and global Config
-- Astro view transitions, SEO meta, OpenGraph, sitemap, and RSS
-- Icons via [`astro-icon`](https://github.com/natemoo-re/astro-icon) and the Tabler set
+## Deploying the static site
 
-## Deploying
+Every page prerenders to static HTML; the one on-demand route (`/tina-island`,
+the visual-editing endpoint) runs on the platform's server runtime.
 
-The starter is host-neutral — it isn't tied to any one platform. Every content page is prerendered to static HTML; the only on-demand route is the `/tina-island` endpoint that powers live visual editing.
+- **Cloudflare (recommended)**: works out of the box — `wrangler.jsonc` targets
+  Workers with `nodejs_compat`. Set `SITE_URL` in
+  the Cloudflare environment (Workers exposes no deploy URL), plus
+  `TINA_PUBLIC_CONTENT_API_URL` etc. from `.env.example`.
+- **Vercel / Netlify**: auto-detected, zero site code changes.
+- **Anywhere else**: `npm run build:local` falls back to a portable Node server.
 
-`astro.config.mjs` picks the right adapter automatically from the platform's build environment — [Vercel](https://docs.astro.build/en/guides/integrations-guide/vercel/), [Cloudflare](https://docs.astro.build/en/guides/integrations-guide/cloudflare/) (Pages or Workers) and [Netlify](https://docs.astro.build/en/guides/integrations-guide/netlify/) are detected and configured with no changes, and anywhere else falls back to a portable [Node](https://docs.astro.build/en/guides/integrations-guide/node/) server you can run with `node ./dist/server/entry.mjs`. The bundled `wrangler.jsonc` targets Cloudflare Workers and enables `nodejs_compat`, which the editing route's `node:async_hooks` needs.
+Local/offline builds always work with no cloud checks: `npm run build:local`.
 
-Set `SITE_URL` to your production URL — it feeds the sitemap, RSS, and OpenGraph tags; see `.env.example`. Most platforms inject their own deploy URL as a fallback, but Cloudflare Workers exposes none, so set `SITE_URL` there to avoid `localhost` canonicals.
+## Deploying the self-hosted backend
 
-### Before your first deploy: TinaCloud credentials
+The backend is a two-container Docker stack (backend + Mongo) that
+bootstraps itself: on first start it clones your content repo, indexes it into
+Mongo, builds the admin SPA and starts serving.
 
-The default `pnpm build` compiles the CMS against TinaCloud, so it needs your project credentials. Without them it fails fast with `ERR_MISSING_CLOUD_CREDS`. Create a project at [app.tina.io](https://app.tina.io), then set `PUBLIC_TINA_CLIENT_ID` and `TINA_TOKEN` (see `.env.example`) in your host's environment variables.
+```sh
+cp backend/.env.example backend/.env    # fill in all values (see file comments)
+docker compose -f backend/docker-compose.yml up -d --build
+```
 
-To build without TinaCloud — a purely local/offline build with no auth — run `pnpm build:local` instead, which skips the cloud checks.
+What you need:
 
-## A note on React
+| Value | Purpose |
+|---|---|
+| `GITHUB_OWNER` / `GITHUB_REPO` | the content repo the backend clones and commits to |
+| `GITHUB_PERSONAL_ACCESS_TOKEN` | read+contents write on that repo |
+| `NEXTAUTH_SECRET` | Auth.js admin session key (`openssl rand -base64 32`) |
+| `TINA_PUBLIC_CONTENT_API_URL` | e.g. `https://cms.example.com/api/tina/gql` |
+| `NEXTAUTH_URL` | public HTTPS origin of the admin/backend |
 
-`react` and `react-dom` are both pinned to the same version (`^19.2.7`) in `devDependencies` for the TinaCMS admin UI build only — the site itself ships zero React. The pin keeps the two packages locked in lockstep; without it, pnpm's peer auto-install can pair mismatched `react` / `react-dom` versions and the admin crashes on init (`Cannot read properties of undefined (reading 'ReactCurrentDispatcher')`). This is tracked in [tinacms#6985](https://github.com/tinacms/tinacms/issues/6985); remove the pin once Tina declares `react` / `react-dom` as direct dependencies.
+Put a TLS reverse proxy in front (the compose publishes only
+`127.0.0.1:3000` on the host); never expose Mongo.
 
-## Want to learn more?
+### Seed the first admin (one-time)
 
-Read the [TinaCMS documentation](https://tina.io/docs) and the [Astro documentation](https://docs.astro.build), or come and say hello in the [TinaCMS Discord server](https://discord.gg/cG2UNREu).
+```sh
+docker compose -f backend/docker-compose.yml exec tina-backend \
+  node_modules/.bin/tsx backend/bootstrap-admin.ts <user> <email> "<password>"
+```
+
+All further users are managed in the admin UI (`Users` collection); passwords
+are stored only as salted PBKDF2 hashes inside the backend's detached user
+store — never in the repo.
+
+### Updating the frontend
+
+Editors save → backend commits → your hosting platform rebuilds the static
+site on the branch the backend tracks. Backend container updates: push, then
+`docker compose -f backend/docker-compose.yml restart tina-backend` (it re-clones
+only when the branch moved).
+
+## Environment variables
+
+See `.env.example` (frontend + backend) and `backend/.env.example`
+(deployment-only, next to the compose file). `.env` is gitignored; only
+examples with placeholders are committed, and nothing reads secrets from
+source.
+
+## Architecture in short
+
+- `src/components/blocks/*` — Tina block types rendered by the Astro pages
+- `src/lib/data.ts` — typed loaders wrapping the generated client; the Tina
+  collection schema is the single source of truth for types
+- `tina/` — schema (`config.ts`, `collections/`), the search/media glue, and
+  the `tina/__generated__/` client (regenerated by any Tina build; do not edit)
+- `backend/` — the self-hosted admin server (GraphQL + Auth.js + media + search)
+- `.ddev/` — the local dev stack (always-on supervisor daemon)
