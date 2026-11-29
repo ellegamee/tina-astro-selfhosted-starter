@@ -10,6 +10,10 @@ ddev start          # local dev with visual editing
 astro build         # static site + HTTP-architected backend in Docker
 ```
 
+![Edit the homepage in the TinaCMS admin — the static site updates on save](docs/demo.gif)
+
+Based on the [Tina Astro starter](https://github.com/tinacms/tina-astro-starter) (Apache-2.0); demo content and block components come from that starter.
+
 ## Why this exists
 
 Official Tina starters assume [TinaCloud](https://app.tina.io) for the admin.
