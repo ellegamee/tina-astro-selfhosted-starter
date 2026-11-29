@@ -6,8 +6,10 @@
     "node": ">=22.22.0"
   },
   "scripts": {
-    "dev": "tinacms dev -c \"astro dev\"",
-    "build": "tinacms build --content=local -c \"astro build\"",
+    "notes": "The astro-dev supervisor daemon (web_extra_daemons, .ddev/config.yaml) owns the dev server while ddev is up; it starts automatically with ddev start/restart. npm run dev restarts it; npm run build and dev-backend stop it first (port 9000) and bring it back afterwards. Watch its logs with ddev logs -f -s web. Raw command in the dev script echo below.",
+    "dev": "supervisorctl restart webextradaemons:astro-dev && echo 'Dev server restarted. Follow logs with: ddev logs -f -s web'",
+    "dev-backend": "supervisorctl stop webextradaemons:astro-dev || true; TINA_PUBLIC_IS_LOCAL=false tinacms dev -c 'astro dev --host 0.0.0.0'; supervisorctl start webextradaemons:astro-dev || true",
+    "build": "supervisorctl stop webextradaemons:astro-dev || true; tinacms build --local --skip-cloud-checks && astro build; ec=$?; (supervisorctl start webextradaemons:astro-dev || true); exit $ec",
     "build:local": "tinacms build --local --skip-cloud-checks -c \"astro build\"",
     "build:search": "tinacms search-index",
     "preview": "astro preview",

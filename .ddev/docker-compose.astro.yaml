@@ -1,0 +1,15 @@
+# Publish the TinaCMS dev server (4001) directly to the host on localhost.
+# The Astro dev server (4321) is exposed via ddev-router (web_extra_exposed_ports
+# in config.yaml), reachable at http://localhost:4321 and
+# http://astro-tina-starter.ddev.site:4321.
+#
+# Tina's admin index.html hardcodes http://localhost:4001 for its assets
+# (@vite/client, src/main.tsx), so the browser must reach port 4001 on
+# localhost. Open the admin at http://localhost:4321/admin/ — that origin is
+# localhost, which Tina's CORS allows, so no allowedOrigins config is needed.
+# Requires `build.host: true` in tina/config.ts so Tina binds 0.0.0.0:4001
+# (Docker port publishing can't reach a loopback bind).
+services:
+  web:
+    ports:
+      - "127.0.0.1:4001:4001"
