@@ -28,15 +28,22 @@ web_extra_exposed_ports:
     https_port: 4322
   # NOTE: the Tina vite dev server (4001) is published directly on
   # 127.0.0.1 via .ddev/docker-compose.astro.yaml — do not double-expose it here.
-  # The generated admin/index.html hardcodes http://localhost:4001 for its
-  # assets, so the admin must be browsed at an http://localhost:<port> origin
-  # (e.g. http://localhost:4321/admin/), not the ddev.site host.
+  # The admin UI is browsed with no port at https://astro-tina-starter.ddev.site/admin —
+  # traefik routes /admin, /graphql and /searchIndex to 4001 and everything
+  # else to Astro (see traefik/config/localhost-astro.yaml).
 web_extra_daemons:
   - name: "astro-dev"
     # Local mode is required: without it Tina starts in production-mode
     # (GitHub/Mongo) with no credentials and the datalayer hangs, making
     # every page 404/500 in dev.
-    command: "export PATH=/var/www/html/node_modules/.bin:$PATH; TINA_PUBLIC_IS_LOCAL=true tinacms dev -c 'astro dev --host 0.0.0.0'"
+    # TINA_PUBLIC_CONTENT_API_URL keeps the admin's GraphQL + search calls on
+    # the plain https://…ddev.site origin (routed by traefik) so the browser
+    # never needs ports or mixed-content http assets.
+    # __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS lets Tina's Vite dev server (4001)
+    # accept the ddev hostname. NODE_EXTRA_CA_CERTS is inherited from DDEV
+    # (mkcert root CA) so Astro's SSR can fetch the same https origin inside
+    # the container (extra_hosts alias in .ddev/docker-compose.astro.yaml).
+    command: "export PATH=/var/www/html/node_modules/.bin:$PATH __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=astro-tina-starter.ddev.site; TINA_PUBLIC_IS_LOCAL=true TINA_PUBLIC_CONTENT_API_URL=https://astro-tina-starter.ddev.site/graphql TINA_PUBLIC_ALLOWED_ORIGINS=https://astro-tina-starter.ddev.site tinacms dev -c 'astro dev --host 0.0.0.0'"
     directory: /var/www/html
 
 # Key features of DDEV's config.yaml:
