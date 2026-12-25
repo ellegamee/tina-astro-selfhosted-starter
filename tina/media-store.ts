@@ -2,6 +2,14 @@
 // MediaStore contract on top of the backend's /api/tina/media endpoint
 // (backend/media.ts), which commits files to git — keeping repo-based media
 // while self-hosting (stock repo media needs TinaCloud).
+//
+// Local dev uses the exact same store but talks to the Tina dev server's own
+// /media endpoints (list/upload/delete), which the stock store would also use
+// — except the stock store refuses to run when the admin's content API is a
+// custom URL (e.g. https://<project>.ddev.site/graphql): Tina classifies that
+// as "unsupported self-hosted repo media" because the client is not a local
+// client (parseURL only treats localhost:* as local). Using the custom store
+// in both modes avoids that dead end entirely.
 import { MAX_MEDIA_BYTES, bytesToBase64 } from "./media-helpers";
 
 // Minimal structural types for Tina's MediaStore contract. The canonical
@@ -52,6 +60,11 @@ const CONTENT_API_URL = contentApiUrl();
 // to get the API root that media requests hang off.
 const MEDIA_API = CONTENT_API_URL.replace(/\/(gql|graphql)\/?$/, "");
 
+// True when this bundle was built for local dev (DDEV sets it to 'true'; the
+// backend Docker build forces 'false'). Decides which endpoints media
+// requests hit — see the class doc comment.
+const IS_LOCAL = process.env.TINA_PUBLIC_IS_LOCAL !== "false";
+
 export class SelfHostedMediaStore implements MediaStore {
   // Image-only media; mirrors the backend MIME allowlist.
   accept = "image/*";
@@ -60,6 +73,9 @@ export class SelfHostedMediaStore implements MediaStore {
   constructor(private client: any) {}
 
   async list(options: MediaListOptions = {}): Promise<MediaList> {
+    if (IS_LOCAL) {
+      return this.listLocal(options);
+    }
     const params = new URLSearchParams();
     if (options.directory && options.directory !== "/") {
       params.set("directory", options.directory);
@@ -102,6 +118,16 @@ export class SelfHostedMediaStore implements MediaStore {
   }
 
   async delete(media: Media): Promise<void> {
+    if (IS_LOCAL) {
+      // Tina dev server route: DELETE /media/<directory>/<filename>
+      const response = await fetch(this.mediaUrl(`/${media.directory}/${media.filename}`), {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new Error(`Media delete failed with ${response.status}`);
+      }
+      return;
+    }
     const response = await this.fetch("/media", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -120,10 +146,90 @@ export class SelfHostedMediaStore implements MediaStore {
     return `/uploads/${media.filename}`;
   }
 
+  // --- local-mode implementation (Tina dev server /media endpoints) ---
+
+  private async listLocal(
+    options: MediaListOptions = {},
+  ): Promise<MediaList> {
+    const directory = options.directory && options.directory !== "/"
+      ? `/${encodeURIComponent(options.directory)}/`
+      : "/";
+    const params = new URLSearchParams();
+    params.set("limit", String(options.limit ?? 20));
+    const response = await fetch(
+      `${MEDIA_API}/media/list${directory}?${params}`,
+    );
+    if (response.status === 404) {
+      throw new Error("Local media endpoint missing — is `tinacms dev` running?");
+    }
+    if (!response.ok) {
+      throw new Error(`Media list failed with ${response.status}`);
+    }
+    const body = await response.json();
+    const items: Media[] = [];
+    for (const dir of body.directories ?? []) {
+      items.push({ type: "dir", id: dir, directory: options.directory ?? "", filename: dir });
+    }
+    for (const file of body.files ?? []) {
+      items.push({
+        type: "file",
+        id: file.filename,
+        filename: file.filename,
+        directory: options.directory ?? "",
+        src: file.src,
+      });
+    }
+    return { items, nextOffset: body.cursor || undefined };
+  }
+
+  private mediaUrl(urlPath: string): string {
+    return `${MEDIA_API}/media${urlPath}`;
+  }
+
+  private async uploadLocal(
+    directory: string,
+    file: File,
+  ): Promise<Media> {
+    const path = encodeURIComponent(`${directory ? `${directory}/` : ""}${file.name}`);
+    const response = await fetch(this.mediaUrl(`/upload/${path}`), {
+      method: "POST",
+      body: this.uploadFormData(directory, file),
+    });
+    if (response.status === 404) {
+      throw new Error("Local media endpoint missing — is `tinacms dev` running?");
+    }
+    if (!response.ok) {
+      throw new Error(`Upload of ${file.name} failed with ${response.status}`);
+    }
+    const body = await response.json();
+    if (!body?.success) {
+      throw new Error(body?.message ?? "Unexpected error uploading media");
+    }
+    return {
+      type: "file",
+      id: file.name,
+      filename: file.name,
+      directory,
+      // Local media root uploads (publicFolder: public) → /uploads/<name>.
+      src: `/uploads/${directory ? `${directory}/` : ""}${file.name}`,
+    };
+  }
+
+  private uploadFormData(directory: string, file: File): FormData {
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+    formData.append("directory", directory);
+    formData.append("filename", file.name);
+    return formData;
+  }
+
   private async uploadOne(
     directory: string,
     file: File,
   ): Promise<Media> {
+    if (IS_LOCAL) {
+      return this.uploadLocal(directory, file);
+    }
     if (file.size > MAX_MEDIA_BYTES) {
       throw new Error(`${file.name} exceeds the 10 MB upload limit`);
     }

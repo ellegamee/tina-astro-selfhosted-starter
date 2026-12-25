@@ -28,6 +28,15 @@ sites, blogs and company sites you'd rather not bind to a cloud platform.
 - **Self-hosted backend** (`backend/`): Express wrapping Tina's official Node
   handler, Auth.js username/password login, **repo-backed media** (uploads
   commit straight into Git via the GitHub API) and a rebuilt-on-boot search index
+- **Media works in local dev too** — one custom `MediaStore` serves both modes
+  (Tina dev server `/media` endpoints locally, the backend's
+  `/api/tina/media` in production). Stock Tina refuses to serve repo media
+  from a self-hosted setup whose content API URL is not `localhost`, which the
+  port-free DDEV admin URL always is
+- **Explicit DDEV routing config** — Traefik + nginx rules (`/admin`, `/graphql`,
+  `/searchIndex`, `/media` to Tina; everything else to Astro) with per-project-
+  unique router/service names and `Host()` matchers, so several Astro+Tina DDEV
+  projects can share one ddev router without stealing each other's routes
 - **Git-commits-first**: MongoDB is only a transient index; your Git repo stays the source of truth
 - **Host-neutral frontend**: Vercel, Cloudflare and Netlify are auto-detected; anything else falls back to a portable Node server
 - **DDEV local dev** with an always-on supervisor daemon, or plain `npm run dev`

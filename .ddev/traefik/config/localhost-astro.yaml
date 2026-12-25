@@ -88,6 +88,16 @@ http:
       ruleSyntax: v3
       tls: true
 
+    starter-tina-ddevsite-media:
+      entrypoints:
+        - http-443
+        - http-80
+      rule: Host(`astro-tina-starter.ddev.site`) && PathPrefix(`/media`)
+      priority: 10000
+      service: starter-tina-4001
+      ruleSyntax: v3
+      tls: true
+
   services:
     starter-astro-4321:
       loadbalancer:

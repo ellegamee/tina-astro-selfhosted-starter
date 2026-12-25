@@ -50,21 +50,21 @@ export default defineConfig({
     searchClient: new SelfHostedSearchClient(),
   },
   // Repo-based media plus self-hosting: the stock `tina` store needs
-  // TinaCloud, so in production the custom store routes uploads through the
-  // backend's /api/tina/media endpoint (commits to git via GitHub). Local
-  // dev keeps the stock store, served by the local Tina dev server.
-  // Note: loadCustomStore expects the store class itself (Tina constructs it
-  // with the Tina client so authProvider token calls work).
-  media: isLocal
-    ? {
-        tina: {
-          mediaRoot: 'uploads',
-          publicFolder: 'public',
-        },
-      }
-    : {
-        loadCustomStore: async () => SelfHostedMediaStore,
-      },
+  // TinaCloud, so production uploads go through the backend's /api/tina/media
+  // endpoint (commits to git via GitHub). The custom store also handles local
+  // dev — pointing at the Tina dev server's own /media endpoints — because the
+  // stock store refuses to run when the content API URL is not localhost
+  // (Tina's "Repo-based media isn't available when self-hosting" error), which
+  // is exactly the case with the port-free ddev.site admin URL.
+  // The mediaRoot values below still define where the LOCAL dev server puts
+  // uploaded files (media store overrides only affect the admin client).
+  media: {
+    tina: {
+      mediaRoot: 'uploads',
+      publicFolder: 'public',
+    },
+    loadCustomStore: async () => SelfHostedMediaStore,
+  },
   schema: {
     collections: [
       // Auth collection: users are managed via the admin UI; the file only
