@@ -56,13 +56,13 @@ export default defineConfig({
   // stock store refuses to run when the content API URL is not localhost
   // (Tina's "Repo-based media isn't available when self-hosting" error), which
   // is exactly the case with the port-free ddev.site admin URL.
-  // The mediaRoot values below still define where the LOCAL dev server puts
-  // uploaded files (media store overrides only affect the admin client).
+  // NOTE: only `loadCustomStore` — Tina's admin setupMedia prefers a
+  // `media.tina` block when present, which would use the stock store and
+  // trigger the self-hosted media error. The dev server's /media endpoints
+  // are then rooted at the repo root, so media-store.ts prefixes local
+  // media paths with `public/uploads` itself. `mediaRoot: 'uploads'` is also
+  // the dev server's default, so dropping the tina block is safe.
   media: {
-    tina: {
-      mediaRoot: 'uploads',
-      publicFolder: 'public',
-    },
     loadCustomStore: async () => SelfHostedMediaStore,
   },
   schema: {

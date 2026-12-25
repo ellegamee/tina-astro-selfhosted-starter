@@ -64,6 +64,13 @@ const MEDIA_API = CONTENT_API_URL.replace(/\/(gql|graphql)\/?$/, "");
 // backend Docker build forces 'false'). Decides which endpoints media
 // requests hit — see the class doc comment.
 const IS_LOCAL = process.env.TINA_PUBLIC_IS_LOCAL !== "false";
+// With only `loadCustomStore` in media config (Tina's admin prefers
+// `media.tina` over it when both are set, breaking the admin), the dev
+// server's /media endpoints are rooted at the repo root instead of
+// public/uploads. Prefix every local /media path with this base so media
+// stays under public/uploads, and rewrite returned src values back to
+// the publicly served /uploads/… URLs.
+const LOCAL_MEDIA_ROOT = "public/uploads";
 
 export class SelfHostedMediaStore implements MediaStore {
   // Image-only media; mirrors the backend MIME allowlist.
@@ -119,10 +126,15 @@ export class SelfHostedMediaStore implements MediaStore {
 
   async delete(media: Media): Promise<void> {
     if (IS_LOCAL) {
-      // Tina dev server route: DELETE /media/<directory>/<filename>
-      const response = await fetch(this.mediaUrl(`/${media.directory}/${media.filename}`), {
-        method: "DELETE",
-      });
+      // Tina dev server route: DELETE /media/<path-under-repo-root>
+      const response = await fetch(
+        this.mediaUrl(
+          `/${LOCAL_MEDIA_ROOT}/${media.directory ? `${media.directory}/` : ""}${media.filename}`,
+        ),
+        {
+          method: "DELETE",
+        },
+      );
       if (!response.ok) {
         throw new Error(`Media delete failed with ${response.status}`);
       }
@@ -152,8 +164,8 @@ export class SelfHostedMediaStore implements MediaStore {
     options: MediaListOptions = {},
   ): Promise<MediaList> {
     const directory = options.directory && options.directory !== "/"
-      ? `/${encodeURIComponent(options.directory)}/`
-      : "/";
+      ? `/${LOCAL_MEDIA_ROOT}/${encodeURIComponent(options.directory)}/`
+      : `/${LOCAL_MEDIA_ROOT}/`;
     const params = new URLSearchParams();
     params.set("limit", String(options.limit ?? 20));
     const response = await fetch(
@@ -176,7 +188,9 @@ export class SelfHostedMediaStore implements MediaStore {
         id: file.filename,
         filename: file.filename,
         directory: options.directory ?? "",
-        src: file.src,
+        // Dev server reports paths relative to the repo root
+        // (/public/uploads/…) — surface the publicly served URL (/uploads/…).
+        src: file.src?.replace(/^\/public\//, "/"),
       });
     }
     return { items, nextOffset: body.cursor || undefined };
@@ -190,7 +204,9 @@ export class SelfHostedMediaStore implements MediaStore {
     directory: string,
     file: File,
   ): Promise<Media> {
-    const path = encodeURIComponent(`${directory ? `${directory}/` : ""}${file.name}`);
+    const path = encodeURIComponent(
+      `${LOCAL_MEDIA_ROOT}/${directory ? `${directory}/` : ""}${file.name}`,
+    );
     const response = await fetch(this.mediaUrl(`/upload/${path}`), {
       method: "POST",
       body: this.uploadFormData(directory, file),
