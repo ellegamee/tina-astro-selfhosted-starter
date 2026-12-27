@@ -15,17 +15,15 @@
  * Usage (inside the backend container):
  *   npx tsx backend/bootstrap-admin.ts <username> <email> "<password>"
  */
-import { databaseRequest } from "../tina/__generated__/databaseClient";
+import { databaseRequest } from '../tina/__generated__/databaseClient';
 
 const [username, email, password] = process.argv.slice(2);
 if (!username || !email || !password) {
-  console.error(
-    'Usage: npx tsx backend/bootstrap-admin.ts <username> <email> "<password>"',
-  );
+  console.error('Usage: npx tsx backend/bootstrap-admin.ts <username> <email> "<password>"');
   process.exit(1);
 }
 if (password.length < 8) {
-  console.error("Password must be at least 8 characters");
+  console.error('Password must be at least 8 characters');
   process.exit(1);
 }
 
@@ -35,20 +33,15 @@ async function main() {
   try {
     const existing = (await databaseRequest({
       query: `query { user(relativePath: "index.json") { _values } }`,
-      variables: {},
+      variables: {}
+      // biome-ignore lint/suspicious/noExplicitAny: Tina client generic payload, typed via runtime guards
     } as any)) as any;
     users = existing.data?.user?._values?.users ?? [];
   } catch {
     users = [];
   }
   if (users.length) {
-    console.error(
-      `Users already exist (${users
-        .map((u: { username: string }) => u.username)
-        .join(
-          ", ",
-        )}) — manage further users in the admin UI. To start over, delete the detached user rows from Mongo and restart the container.`,
-    );
+    console.error(`Users already exist (${users.map((u: { username: string }) => u.username).join(', ')}) — manage further users in the admin UI. To start over, delete the detached user rows from Mongo and restart the container.`);
     process.exit(1);
   }
 
@@ -69,22 +62,22 @@ async function main() {
         }
       ) { __typename }
     }`,
-    variables: { pw: password, username, name: username, email },
+    variables: { pw: password, username, name: username, email }
+    // biome-ignore lint/suspicious/noExplicitAny: Tina client generic payload, typed via runtime guards
   } as any);
+  // biome-ignore lint/suspicious/noExplicitAny: Tina client generic payload, typed via runtime guards
   if ((result as any)?.errors?.length) {
     throw new Error(
       // never expose the underlying GraphQL payload (may echo variables)
-      `updateDocument returned ${(result as any).errors.length} GraphQL error(s)`,
+      // biome-ignore lint/suspicious/noExplicitAny: Tina client generic payload, typed via runtime guards
+      `updateDocument returned ${(result as any).errors.length} GraphQL error(s)`
     );
   }
-  console.log(
-    `Seeded ${username} into the backend database (detached user store).\n` +
-      `Manage all further users in the admin UI (Users collection).`,
-  );
+  console.log(`Seeded ${username} into the backend database (detached user store).\nManage all further users in the admin UI (Users collection).`);
   process.exit(0);
 }
 
 main().catch((err) => {
-  console.error("Seeding failed:", err?.message ?? err);
+  console.error('Seeding failed:', err?.message ?? err);
   process.exit(1);
 });

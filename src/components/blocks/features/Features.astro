@@ -1,18 +1,20 @@
 ---
-import { tinaField } from '@tinacms/astro/tina-field';
 import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
-import Section from '../ui/Section.astro';
-import { mdxComponents } from '../mdx/components';
-import Card from '../ui/Card.astro';
-import CardHeader from '../ui/CardHeader.astro';
-import CardContent from '../ui/CardContent.astro';
-import Icon from '../ui/Icon.astro';
-import type { FeaturesBlock } from '../../lib/data';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { FeaturesBlock } from '../../../lib/data';
+import { mdxComponents } from '../../mdx/components';
+import Card from '../../ui/Card.astro';
+import CardContent from '../../ui/CardContent.astro';
+import CardHeader from '../../ui/CardHeader.astro';
+import Icon from '../../ui/Icon.astro';
+import Section from '../../ui/Section.astro';
 
-interface Props { data: FeaturesBlock }
+interface Props {
+  data: FeaturesBlock;
+}
 
 const { data } = Astro.props;
-const items = (data.items ?? []).filter(it => it !== null);
+const items = (data.items ?? []).filter((it) => it !== null);
 ---
 <Section>
 	<div class="mx-auto max-w-5xl px-6">

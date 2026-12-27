@@ -15,30 +15,26 @@ import type { TinaRichTextContent } from '@tinacms/astro';
 import { requestWithMetadata } from '@tinacms/astro/data';
 import client from '../../tina/__generated__/client';
 
-export const getConfig = () =>
-	requestWithMetadata(client.queries.config({ relativePath: 'config.json' }));
+export const getConfig = () => requestWithMetadata(client.queries.config({ relativePath: 'config.json' }));
 
-export const getPage = (slug: string) =>
-	requestWithMetadata(client.queries.page({ relativePath: `${slug}.mdx` }), { priority: 'primary' });
+export const getPage = (slug: string) => requestWithMetadata(client.queries.page({ relativePath: `${slug}.mdx` }), { priority: 'primary' });
 
-export const getBlog = (slug: string) =>
-	requestWithMetadata(client.queries.blog({ relativePath: `${slug}.mdx` }), { priority: 'primary' });
+export const getBlog = (slug: string) => requestWithMetadata(client.queries.blog({ relativePath: `${slug}.mdx` }), { priority: 'primary' });
 
 export async function listPages() {
-	const result = await client.queries.pageConnection();
-	return (result.data.pageConnection.edges ?? [])
-		.flatMap((edge) => (edge?.node ? [edge.node] : []));
+  const result = await client.queries.pageConnection();
+  return (result.data.pageConnection.edges ?? []).flatMap((edge) => (edge?.node ? [edge.node] : []));
 }
 
 export async function listBlogs() {
-	const result = await client.queries.blogConnection();
-	return (result.data.blogConnection.edges ?? [])
-		.flatMap((edge) => (edge?.node ? [edge.node] : []))
-		.sort((a, b) => {
-			const ad = a.pubDate ? new Date(a.pubDate).valueOf() : 0;
-			const bd = b.pubDate ? new Date(b.pubDate).valueOf() : 0;
-			return bd - ad;
-		});
+  const result = await client.queries.blogConnection();
+  return (result.data.blogConnection.edges ?? [])
+    .flatMap((edge) => (edge?.node ? [edge.node] : []))
+    .sort((a, b) => {
+      const ad = a.pubDate ? new Date(a.pubDate).valueOf() : 0;
+      const bd = b.pubDate ? new Date(b.pubDate).valueOf() : 0;
+      return bd - ad;
+    });
 }
 
 export type CmsConfig = Awaited<ReturnType<typeof getConfig>>['data']['config'];

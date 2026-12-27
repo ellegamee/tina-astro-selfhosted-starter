@@ -1,5 +1,5 @@
 ---
-import YouTubeFacade from '../ui/YouTubeFacade.astro';
+import YouTubeFacade from '../../ui/YouTubeFacade.astro';
 
 interface Props {
   videoId: string;
@@ -13,7 +13,7 @@ const { videoId } = Astro.props;
  * produces a malformed embed URL.
  */
 function extractId(input: string): string {
-  if (!input) return "";
+  if (!input) return '';
   const urlMatch = input.match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{11})/);
   if (urlMatch) return urlMatch[1];
   return input.split(/[?&/]/)[0];

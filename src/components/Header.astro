@@ -1,18 +1,18 @@
 ---
+import { tinaField } from '@tinacms/astro/tina-field';
 import { Icon } from 'astro-icon/components';
-import { tinaField } from "@tinacms/astro/tina-field";
 import type { CmsConfig } from '../lib/data';
-import IconLink from "./IconLink.astro";
+import IconLink from './IconLink.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 interface Props {
-	config?: CmsConfig | null;
+  config?: CmsConfig | null;
 }
 
 const { config } = Astro.props;
 const seo = config?.seo ?? null;
-const nav = (config?.nav ?? []).filter(item => item !== null);
-const contactLinks = (config?.contactLinks ?? []).filter(item => item !== null);
+const nav = (config?.nav ?? []).filter((item) => item !== null);
+const contactLinks = (config?.contactLinks ?? []).filter((item) => item !== null);
 ---
 
 <header class="fixed top-0 z-20 w-full border-b bg-background/50 backdrop-blur-xl">

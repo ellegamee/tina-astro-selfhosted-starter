@@ -1,12 +1,12 @@
 ---
-import { Icon } from 'astro-icon/components';
 import type { HTMLAttributes } from 'astro/types';
+import { Icon } from 'astro-icon/components';
 
 type Props = HTMLAttributes<'a'> & {
-	title?: string | null;
-	link?: string | null;
-	/** Any Iconify icon name, e.g. "tabler:brand-x". */
-	icon?: string | null;
+  title?: string | null;
+  link?: string | null;
+  /** Any Iconify icon name, e.g. "tabler:brand-x". */
+  icon?: string | null;
 };
 
 const { title, link, icon, ...rest } = Astro.props;

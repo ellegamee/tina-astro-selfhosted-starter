@@ -1,18 +1,22 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
-import Section from '../ui/Section.astro';
-import Card from '../ui/Card.astro';
-import CardContent from '../ui/CardContent.astro';
-import Avatar from '../ui/Avatar.astro';
-import type { TestimonialBlock, TestimonialItem } from '../../lib/data';
+import type { TestimonialBlock, TestimonialItem } from '../../../lib/data';
+import Avatar from '../../ui/Avatar.astro';
+import Card from '../../ui/Card.astro';
+import CardContent from '../../ui/CardContent.astro';
+import Section from '../../ui/Section.astro';
 
-interface Props { data: TestimonialBlock }
+interface Props {
+  data: TestimonialBlock;
+}
 
 const { data } = Astro.props;
-const testimonials = (data.testimonials ?? []).filter(
-	(t): t is TestimonialItem => t !== null,
-);
-const initials = (name?: string | null) => (name ?? '').split(' ').map((w) => w[0]).join('');
+const testimonials = (data.testimonials ?? []).filter((t): t is TestimonialItem => t !== null);
+const initials = (name?: string | null) =>
+  (name ?? '')
+    .split(' ')
+    .map((w) => w[0])
+    .join('');
 ---
 <Section>
 	<div class="mx-auto max-w-xl text-center">

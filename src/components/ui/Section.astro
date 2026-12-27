@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'astro/types';
 import { cn } from '../../lib/cn';
 
 type Props = HTMLAttributes<'section'> & {
-	background?: string;
+  background?: string;
 };
 
 const { background = 'bg-default', class: className, ...rest } = Astro.props;

@@ -1,17 +1,19 @@
 ---
-import { tinaField } from '@tinacms/astro/tina-field';
 import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
-import Section from '../ui/Section.astro';
-import { mdxComponents } from '../mdx/components';
-import Button from '../ui/Button.astro';
-import Icon from '../ui/Icon.astro';
-import { cn } from '../../lib/cn';
-import type { SplitBlock } from '../../lib/data';
+import { tinaField } from '@tinacms/astro/tina-field';
+import { cn } from '../../../lib/cn';
+import type { SplitBlock } from '../../../lib/data';
+import { mdxComponents } from '../../mdx/components';
+import Button from '../../ui/Button.astro';
+import Icon from '../../ui/Icon.astro';
+import Section from '../../ui/Section.astro';
 
-interface Props { data: SplitBlock }
+interface Props {
+  data: SplitBlock;
+}
 
 const { data } = Astro.props;
-const actions = (data.actions ?? []).filter(a => a !== null);
+const actions = (data.actions ?? []).filter((a) => a !== null);
 ---
 <Section>
 	<div class="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2 md:gap-16">

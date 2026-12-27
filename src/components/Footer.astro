@@ -1,18 +1,16 @@
 ---
-import { tinaField } from "@tinacms/astro/tina-field";
+import { tinaField } from '@tinacms/astro/tina-field';
 import type { CmsConfig, CmsConfigContactLink } from '../lib/data';
-import IconLink from "./IconLink.astro";
+import IconLink from './IconLink.astro';
 import Starfield from './space/Starfield.astro';
 
 interface Props {
-	config?: CmsConfig | null;
+  config?: CmsConfig | null;
 }
 
 const { config } = Astro.props;
 const seo = config?.seo ?? null;
-const contactLinks = (config?.contactLinks ?? []).filter(
-	(item): item is CmsConfigContactLink => item !== null,
-);
+const contactLinks = (config?.contactLinks ?? []).filter((item): item is CmsConfigContactLink => item !== null);
 const today = new Date();
 ---
 <footer class="border-t bg-background py-12 text-center text-sm text-muted-foreground relative overflow-hidden">

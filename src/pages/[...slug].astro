@@ -1,16 +1,16 @@
 ---
-import Base from '../layouts/Base.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import PageBody from '../components/islands/PageBody.astro';
+import Base from '../layouts/Base.astro';
 import { getConfig, getPage, listPages } from '../lib/data';
 import { islands } from '../lib/islands';
 
 export async function getStaticPaths() {
-	const pages = await listPages();
-	return pages
-		.map((node) => node._sys.filename)
-		.filter((slug) => slug !== 'home')
-		.map((slug) => ({ params: { slug } }));
+  const pages = await listPages();
+  return pages
+    .map((node) => node._sys.filename)
+    .filter((slug) => slug !== 'home')
+    .map((slug) => ({ params: { slug } }));
 }
 
 const slug = (Astro.params.slug ?? '').toString();

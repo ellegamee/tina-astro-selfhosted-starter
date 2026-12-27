@@ -1,13 +1,13 @@
 ---
-import BlogPost from '../../layouts/BlogPost.astro';
 import TinaIsland from '@tinacms/astro/TinaIsland.astro';
 import BlogBody from '../../components/islands/BlogBody.astro';
+import BlogPost from '../../layouts/BlogPost.astro';
 import { getBlog, listBlogs } from '../../lib/data';
 import { islands } from '../../lib/islands';
 
 export async function getStaticPaths() {
-	const posts = await listBlogs();
-	return posts.map((node) => ({ params: { slug: node._sys.filename } }));
+  const posts = await listBlogs();
+  return posts.map((node) => ({ params: { slug: node._sys.filename } }));
 }
 
 const slug = (Astro.params.slug ?? '').toString();
@@ -16,11 +16,11 @@ const data = blog.data?.blog;
 if (!data) return new Response('Not Found', { status: 404 });
 
 const layoutProps = {
-	title: data.title ?? '',
-	description: data.description ?? '',
-	pubDate: data.pubDate ? new Date(data.pubDate) : new Date(),
-	updatedDate: data.updatedDate ? new Date(data.updatedDate) : undefined,
-	heroImage: data.heroImage ?? null,
+  title: data.title ?? '',
+  description: data.description ?? '',
+  pubDate: data.pubDate ? new Date(data.pubDate) : new Date(),
+  updatedDate: data.updatedDate ? new Date(data.updatedDate) : undefined,
+  heroImage: data.heroImage ?? null
 };
 ---
 

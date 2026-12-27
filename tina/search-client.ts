@@ -3,9 +3,7 @@
 // tina/config.ts, the admin uses this instead of TinaCloud's
 // TinaCMSSearchClient. It mirrors that client's URL conventions so
 // backend/search.ts can serve both shapes with the same parsing code.
-const CONTENT_API_URL =
-  process.env.TINA_PUBLIC_CONTENT_API_URL ??
-  'http://localhost:4001/graphql';
+const CONTENT_API_URL = process.env.TINA_PUBLIC_CONTENT_API_URL ?? 'http://localhost:4001/graphql';
 const SEARCH_BASE = CONTENT_API_URL.replace(/\/?graphql\/?$/, '');
 
 export class SelfHostedSearchClient {
@@ -20,7 +18,7 @@ export class SelfHostedSearchClient {
       cursor?: string;
       collection?: string;
       fuzzy?: boolean;
-    } = {},
+    } = {}
   ) {
     const fuzzy = options.fuzzy ?? false;
     const params = new URLSearchParams();
@@ -44,8 +42,12 @@ export class SelfHostedSearchClient {
 
   // The backend builds its index in-memory at container start, so the admin
   // never writes to it.
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: backend index is in-memory; no-op by design
   async put(): Promise<void> {}
+
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: backend index is in-memory; no-op by design
   async del(): Promise<void> {}
+
   supportsClientSideIndexing(): boolean {
     return false;
   }

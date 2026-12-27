@@ -2,15 +2,14 @@
 // backend media endpoint (backend/media.ts). No I/O so they stay unit-testable.
 
 /** Types the media manager may store; everything else is rejected server-side. */
-export const ALLOWED_MEDIA_MIME =
-  /^(image\/(png|jpeg|gif|webp|avif|svg\+xml))$/;
+export const ALLOWED_MEDIA_MIME = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml))$/;
 
 /** Mirror of the backend size cap; also surfaced as store.maxSize. */
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 
 // Central media root inside the repo: committed here, served as static assets
 // by Cloudflare at /uploads/<name>.
-export const MEDIA_ROOT = "public/uploads";
+export const MEDIA_ROOT = 'public/uploads';
 /** Path segments inside MEDIA_ROOT the store may address; keeps it flat (YAGNI). */
 const MEDIA_ROOT_DEPTH = 1;
 
@@ -25,28 +24,24 @@ export function repoMediaPath(directory: string, filename?: string): string {
     return MEDIA_ROOT;
   }
   if (segments.length > MEDIA_ROOT_DEPTH) {
-    throw new Error(
-      `Subdirectories are not supported: ${segments.join("/")}`,
-    );
+    throw new Error(`Subdirectories are not supported: ${segments.join('/')}`);
   }
-  return `${MEDIA_ROOT}/${segments.join("/")}`;
+  return `${MEDIA_ROOT}/${segments.join('/')}`;
 }
 
-function joinAndSplitMediaSegments(
-  directory: string,
-  filename?: string,
-): string[] {
-  const combined = [directory, filename].filter(Boolean).join("/");
+function joinAndSplitMediaSegments(directory: string, filename?: string): string[] {
+  const combined = [directory, filename].filter(Boolean).join('/');
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional sanitizer for control characters
   if (/[\0-\x1f\x7f]/.test(combined)) {
-    throw new Error("Invalid characters in media path");
+    throw new Error('Invalid characters in media path');
   }
   const segments = combined
-    .split("/")
+    .split('/')
     .map((s) => s.trim())
     .filter(Boolean);
   for (const segment of segments) {
-    if (segment === "." || segment === "..") {
-      throw new Error("Path traversal is not allowed");
+    if (segment === '.' || segment === '..') {
+      throw new Error('Path traversal is not allowed');
     }
   }
   return segments;
@@ -59,10 +54,10 @@ function joinAndSplitMediaSegments(
  */
 export function uniqueName(original: string, suffix: string): string {
   const safe = safeFilename(original);
-  const dot = safe.lastIndexOf(".");
+  const dot = safe.lastIndexOf('.');
   const base = dot > 0 ? safe.slice(0, dot) : safe;
-  const ext = dot > 0 ? safe.slice(dot) : "";
-  const separator = suffix ? "-" : "";
+  const ext = dot > 0 ? safe.slice(dot) : '';
+  const separator = suffix ? '-' : '';
   return `${base}${separator}${suffix}${ext}`;
 }
 
@@ -75,7 +70,7 @@ export function shortHash(bytes: Uint8Array): string {
     hash ^= byte;
     hash = Math.imul(hash, 0x01000193);
   }
-  return (hash >>> 0).toString(16).padStart(8, "0");
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 /** Strips characters unsafe for GitHub paths; throws if nothing reasonable left. */
@@ -83,22 +78,21 @@ export function safeFilename(filename: string): string {
   // Strip separators/unsafe chars, then any run of leading dots left by
   // mangled traversal attempts ("../../etc/passwd" → "etcpasswd").
   const cleaned = filename
-    .replace(/[\\/:*?"<>|\0-\x1f\x7f]/g, "")
-    .replace(/^[.\s]+/, "")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional sanitizer for control characters
+    .replace(/[\\/:*?"<>|\0-\x1f\x7f]/g, '')
+    .replace(/^[.\s]+/, '')
     .trim();
-  if (!cleaned || cleaned === "." || cleaned === "..") {
+  if (!cleaned || cleaned === '.' || cleaned === '..') {
     throw new Error(`Invalid filename: ${filename}`);
   }
   return cleaned;
 }
 
 /** Decodes a data URL into bytes + mime; throws for non-data URLs. */
-export function parseDataUrl(
-  dataUrl: string,
-): { mime: string; bytes: Uint8Array } {
+export function parseDataUrl(dataUrl: string): { mime: string; bytes: Uint8Array } {
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) {
-    throw new Error("Expected a base64 data URL");
+    throw new Error('Expected a base64 data URL');
   }
   const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
   return { mime: match[1], bytes };
@@ -112,7 +106,7 @@ export const decodeDataUrl = parseDataUrl;
 
 /** Base64 of bytes without Node/Buffer dependency (works in tests & browser). */
 export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
+  let binary = '';
   const CHUNK = 0x8000;
   for (let i = 0; i < bytes.length; i += CHUNK) {
     binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
@@ -121,15 +115,15 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 function atob(value: string): string {
-  if (typeof globalThis.atob === "function") {
+  if (typeof globalThis.atob === 'function') {
     return globalThis.atob(value);
   }
-  return Buffer.from(value, "base64").toString("binary");
+  return Buffer.from(value, 'base64').toString('binary');
 }
 
 function btoa(value: string): string {
-  if (typeof globalThis.btoa === "function") {
+  if (typeof globalThis.btoa === 'function') {
     return globalThis.btoa(value);
   }
-  return Buffer.from(value, "binary").toString("base64");
+  return Buffer.from(value, 'binary').toString('base64');
 }

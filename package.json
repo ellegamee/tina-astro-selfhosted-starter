@@ -14,7 +14,9 @@
     "build:search": "tinacms search-index",
     "preview": "astro preview",
     "test": "vitest run",
-    "astro": "astro"
+    "astro": "astro",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
   },
   "dependencies": {
     "@astrojs/cloudflare": "^13.7.0",
@@ -32,30 +34,31 @@
     "@tinacms/datalayer": "^2.0.30",
     "@tinacms/search": "^1.2.26",
     "astro": "^6.4.4",
+    "astro-icon": "^1.1.5",
+    "clsx": "^2.1.1",
     "cookie-parser": "^1.4.7",
     "express": "^5.2.1",
     "mongodb-level": "^0.0.4",
-    "astro-icon": "^1.1.5",
-    "tinacms-authjs": "latest",
-    "tinacms-gitprovider-github": "^4.1.17",
-    "clsx": "^2.1.1",
     "sharp": "^0.34.5",
     "tailwind-merge": "^3.6.0",
     "tailwind-variants": "^3.2.2",
-    "tailwindcss": "^4.3.0"
+    "tailwindcss": "^4.3.0",
+    "tinacms-authjs": "latest",
+    "tinacms-gitprovider-github": "^4.1.17"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@biomejs/biome": "^2.6.12",
     "@tinacms/cli": "^4.0.4",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
     "@types/node": "^25.9.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "tinacms": "^3.15.0",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2",
-    "@types/cookie-parser": "^1.4.10",
-    "@types/express": "^5.0.6",
-    "vite": "^7.3.2"
+    "vite": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

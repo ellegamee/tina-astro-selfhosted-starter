@@ -1,23 +1,23 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
-import Callout from './Callout.astro';
-import Content from './Content.astro';
-import Cta from './Cta.astro';
-import Features from './Features.astro';
-import Hero from './Hero.astro';
-import Split from './Split.astro';
-import Stats from './Stats.astro';
-import Testimonial from './Testimonial.astro';
-import Video from './Video.astro';
-import ConstellationDivider from '../space/ConstellationDivider.astro';
 import type { CmsPage } from '../../lib/data';
+import ConstellationDivider from '../space/ConstellationDivider.astro';
+import Callout from './callout/Callout.astro';
+import Content from './content/Content.astro';
+import Cta from './cta/Cta.astro';
+import Features from './features/Features.astro';
+import Hero from './hero/Hero.astro';
+import Split from './split/Split.astro';
+import Stats from './stats/Stats.astro';
+import Testimonial from './testimonial/Testimonial.astro';
+import Video from './video/Video.astro';
 
 interface Props {
-	data?: CmsPage | null;
+  data?: CmsPage | null;
 }
 
 const { data } = Astro.props;
-const blocks = (data?.blocks ?? []).filter(b => b !== null);
+const blocks = (data?.blocks ?? []).filter((b) => b !== null);
 ---
 {blocks.map((block, i) => {
 	const rendered = (() => {

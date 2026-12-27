@@ -8,9 +8,9 @@
  * the facade and the loaded iframe both fill it via `absolute inset-0`.
  */
 interface Props {
-	id: string;
-	/** Extra query params appended after `autoplay=1`, e.g. `&loop=1&playlist=<id>`. */
-	params?: string;
+  id: string;
+  /** Extra query params appended after `autoplay=1`, e.g. `&loop=1&playlist=<id>`. */
+  params?: string;
 }
 
 const { id, params = '' } = Astro.props;
@@ -22,14 +22,14 @@ const { id, params = '' } = Astro.props;
 // id to avoid re-probing the same video across multiple instances.
 const posterCache = ((globalThis as any).__ytPosterCache ??= new Map<string, Promise<string>>());
 async function bestPoster(videoId: string): Promise<string> {
-	const hd = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
-	const sd = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-	try {
-		const res = await fetch(hd, { method: 'HEAD' });
-		return res.ok ? hd : sd;
-	} catch {
-		return sd;
-	}
+  const hd = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+  const sd = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  try {
+    const res = await fetch(hd, { method: 'HEAD' });
+    return res.ok ? hd : sd;
+  } catch {
+    return sd;
+  }
 }
 if (!posterCache.has(id)) posterCache.set(id, bestPoster(id));
 const poster = await posterCache.get(id);

@@ -100,13 +100,13 @@ docker compose -f backend/docker-compose.yml up -d --build
 
 What you need:
 
-| Value | Purpose |
-|---|---|
-| `GITHUB_OWNER` / `GITHUB_REPO` | the content repo the backend clones and commits to |
-| `GITHUB_PERSONAL_ACCESS_TOKEN` | read+contents write on that repo |
-| `NEXTAUTH_SECRET` | Auth.js admin session key (`openssl rand -base64 32`) |
-| `TINA_PUBLIC_CONTENT_API_URL` | e.g. `https://cms.example.com/api/tina/gql` |
-| `NEXTAUTH_URL` | public HTTPS origin of the admin/backend |
+| Value                          | Purpose                                               |
+| ------------------------------ | ----------------------------------------------------- |
+| `GITHUB_OWNER` / `GITHUB_REPO` | the content repo the backend clones and commits to    |
+| `GITHUB_PERSONAL_ACCESS_TOKEN` | read+contents write on that repo                      |
+| `NEXTAUTH_SECRET`              | Auth.js admin session key (`openssl rand -base64 32`) |
+| `TINA_PUBLIC_CONTENT_API_URL`  | e.g. `https://cms.example.com/api/tina/gql`           |
+| `NEXTAUTH_URL`                 | public HTTPS origin of the admin/backend              |
 
 Put a TLS reverse proxy in front (the compose publishes only
 `127.0.0.1:3000` on the host); never expose Mongo.
